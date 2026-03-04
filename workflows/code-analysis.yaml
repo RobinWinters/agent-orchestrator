@@ -1,0 +1,187 @@
+id: code-analysis-workflow
+name: Comprehensive Code Analysis
+version: 1.0.0
+description: Analyzes a codebase using multiple MCP servers in parallel
+
+inputs:
+  repository_path:
+    type: string
+    required: true
+    description: Path to the repository to analyze
+  
+  analysis_depth:
+    type: string
+    default: "medium"
+    description: Analysis depth (shallow, medium, deep)
+  
+  target_patterns:
+    type: array
+    default: ["*.ts", "*.js", "*.py"]
+    description: File patterns to analyze
+
+outputs:
+  analysis_summary:
+    type: object
+    source: steps.summarize_results
+    description: Complete analysis summary
+  
+  issues_found:
+    type: array
+    source: steps.collect_issues.result
+    description: List of issues found
+
+# Default retry policy for all steps
+retry_policy:
+  max_attempts: 3
+  initial_delay: 1000
+  max_delay: 10000
+  multiplier: 2
+  jitter: true
+
+# Maximum parallel executions
+max_parallel: 5
+
+# Overall timeout (30 minutes)
+timeout: 1800000
+
+steps:
+  # Step 1: Plan the analysis using Sequential Thinking
+  - id: plan_analysis
+    name: Plan Analysis Strategy
+    type: mcp_tool
+    server: sequential_thinking
+    tool: sequentialthinking
+    arguments:
+      thought: "I need to analyze the codebase at {{ inputs.repository_path }} with {{ inputs.analysis_depth }} depth"
+      nextThoughtNeeded: true
+      thoughtNumber: 1
+      totalThoughts: 3
+
+  # Step 2: Activate the project in Serena
+  - id: activate_project
+    name: Activate Project
+    type: mcp_tool
+    server: serena
+    tool: activate_project
+    arguments:
+      project: "{{ inputs.repository_path }}"
+    depends_on:
+      - plan_analysis
+
+  # Step 3: Parallel analysis tasks
+  - id: parallel_analysis
+    name: Run Parallel Analyses
+    type: parallel
+    depends_on:
+      - activate_project
+    steps:
+      # 3a: Get project structure
+      - id: get_structure
+        name: Get Project Structure
+        type: mcp_tool
+        server: serena
+        tool: list_dir
+        arguments:
+          relative_path: "."
+          recursive: true
+      
+      # 3b: Find all symbols
+      - id: find_symbols
+        name: Find Code Symbols
+        type: mcp_tool
+        server: serena
+        tool: find_symbol
+        arguments:
+          name_path: "*"
+          depth: 2
+          substring_matching: true
+      
+      # 3c: Search for patterns
+      - id: search_patterns
+        name: Search Code Patterns
+        type: loop
+        loop_over: "{{ inputs.target_patterns }}"
+        steps:
+          - id: search_pattern
+            name: Search Pattern
+            type: mcp_tool
+            server: serena
+            tool: search_for_pattern
+            arguments:
+              substring_pattern: "(TODO|FIXME|HACK|XXX|BUG)"
+              paths_include_glob: "{{ _loop_item }}"
+              context_lines_before: 2
+              context_lines_after: 2
+
+  # Step 4: Analyze dependencies conditionally
+  - id: deep_analysis
+    name: Deep Analysis
+    type: conditional
+    condition: "{{ inputs.analysis_depth == 'deep' }}"
+    depends_on:
+      - parallel_analysis
+    steps:
+      - id: find_references
+        name: Find Symbol References
+        type: mcp_tool
+        server: serena
+        tool: find_referencing_symbols
+        arguments:
+          name_path: "main"
+          relative_path: "."
+
+  # Step 5: Collect all issues
+  - id: collect_issues
+    name: Collect Issues
+    type: mcp_tool
+    server: sequential_thinking
+    tool: sequentialthinking
+    depends_on:
+      - parallel_analysis
+      - deep_analysis
+    arguments:
+      thought: "Based on the analysis results, I need to identify and categorize issues"
+      nextThoughtNeeded: false
+      thoughtNumber: 1
+      totalThoughts: 1
+
+  # Step 6: Generate summary
+  - id: summarize_results
+    name: Generate Analysis Summary
+    type: mcp_tool
+    server: serena
+    tool: write_memory
+    depends_on:
+      - collect_issues
+    arguments:
+      memory_name: "analysis_{{ inputs.repository_path | replace('/', '_') }}_{{ utils.date_now() }}"
+      content: |
+        # Code Analysis Report
+        
+        Repository: {{ inputs.repository_path }}
+        Analysis Depth: {{ inputs.analysis_depth }}
+        Timestamp: {{ utils.date_now() }}
+        
+        ## Structure
+        {{ steps.get_structure }}
+        
+        ## Symbols Found
+        {{ steps.find_symbols }}
+        
+        ## Issues
+        {{ steps.collect_issues }}
+
+# Error handling configuration
+error_handling:
+  on_failure: compensate
+  compensation_steps:
+    - id: cleanup
+      name: Cleanup Resources
+      type: mcp_tool
+      server: serena
+      tool: prepare_for_new_conversation
+  notification:
+    channels:
+      - webhook
+    webhook_url: "${WEBHOOK_URL}"
+    template: "Workflow {{ workflow.id }} failed: {{ error.message }}"

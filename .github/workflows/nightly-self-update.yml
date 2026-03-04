@@ -1,0 +1,37 @@
+name: Nightly Self Update
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install pnpm
+        run: corepack prepare pnpm@latest --activate
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm -w run build
+      - name: Update SYSTEM.md
+        run: pnpm --filter @agent/self-updater run update || true
+      - name: Commit changes if any
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/SYSTEM.md
+            git commit -m "chore(docs): nightly SYSTEM.md update"
+            git push
+          else
+            echo "No changes to commit"
+          fi
+

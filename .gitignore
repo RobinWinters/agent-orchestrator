@@ -1,0 +1,35 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Node
+node_modules
+
+# Build output
+/dist
+/build
+/.turbo
+
+# Test
+/coverage
+.vitest
+
+# Env
+.env
+.env.*.local
+
+# IDE
+.DS_Store
+*.swp
+*.swo
+.idea
+.vscode
+
+# Prisma (if added later)
+/prisma/*.db
+/prisma/migrations/*-draft
+
