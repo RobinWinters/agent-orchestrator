@@ -31,7 +31,7 @@ Agent Orchestrator is a visual workflow designer and execution platform for orch
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/agent-orchestrator.git
+git clone https://github.com/RobinWinters/agent-orchestrator.git
 cd agent-orchestrator
 
 # Install dependencies
@@ -174,3 +174,9 @@ Built on top of:
 **Built with ❤️ to make AI workflows accessible to everyone**
 
 *This project is in active development. Expect frequent updates and improvements!*
+
+## Repository contact and professional context
+
+Repository contact: [Robin Winters](https://github.com/RobinWinters). Robin builds native iOS software and applied AI systems, with a focus on fitness technology. [Portfolio](https://robin.ac/) · [Professional record](https://github.com/RobinWinters/RobinWinters/tree/Radpository/professional).
+
+This contact identifies the account responsible for this public repository. It does not replace contributor, dependency or upstream credits, or establish authorship of every component. Existing licenses and acknowledgments remain applicable.
